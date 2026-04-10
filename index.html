@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Interview Co-Pilot</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <div class="topbar">
+        <div class="logo">
+          <div class="live-dot" id="liveDot"></div>
+          Interview Co-Pilot
+        </div>
+        <div class="topbar-right">
+          <span class="pill pill-info">Tab-share safe</span>
+          <span class="pill pill-success" id="statusPill">Ready</span>
+        </div>
+      </div>
+
+      <div class="banner">
+        Share screen tip: always choose <strong>Share a Window</strong> or
+        <strong>Share a Tab</strong> in Zoom/Meet — this window stays invisible
+        to the interviewer.
+      </div>
+
+      <div class="main">
+        <div class="sidebar">
+          <div class="section">
+            <div class="sec-label">Your Resume</div>
+            <div
+              class="resume-box"
+              id="resumeBox"
+              onclick="document.getElementById('resumeInput').click()"
+            >
+              <div class="resume-icon">📄</div>
+              <div class="resume-label" id="resumeLabel">
+                Click to upload .txt resume
+              </div>
+            </div>
+            <input
+              type="file"
+              id="resumeInput"
+              accept=".txt,.pdf"
+              onchange="loadResume(event)"
+            />
+            <textarea
+              id="resumePaste"
+              placeholder="Or paste resume text here..."
+              oninput="saveResumePaste()"
+            ></textarea>
+          </div>
+
+          <div class="section">
+            <div class="sec-label">Answer Style</div>
+            <button class="mode-btn active" onclick="setMode(this, 'natural')">
+              Natural &amp; simple
+            </button>
+            <button class="mode-btn" onclick="setMode(this, 'star')">
+              STAR method
+            </button>
+            <button class="mode-btn" onclick="setMode(this, 'technical')">
+              Technical depth
+            </button>
+            <button class="mode-btn" onclick="setMode(this, 'short')">
+              One-liner (15s)
+            </button>
+          </div>
+
+          <div class="section">
+            <div class="sec-label">Listen to Meeting</div>
+            <button
+              class="mic-btn start"
+              id="micBtn"
+              onclick="toggleListening()"
+            >
+              🎙 Start Listening
+            </button>
+            <div class="waveform" id="waveform">
+              <div class="bar" id="b1"></div>
+              <div class="bar" id="b2"></div>
+              <div class="bar" id="b3"></div>
+              <div class="bar" id="b4"></div>
+              <div class="bar" id="b5"></div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="sec-label">API Key</div>
+            <input
+              type="password"
+              id="apiKeyInput"
+              placeholder="sk-ant-..."
+              oninput="saveApiKey()"
+            />
+            <div class="hint">Get free key at console.anthropic.com</div>
+          </div>
+
+          <div class="section">
+            <div class="sec-label">Quick Questions</div>
+            <button
+              class="quick-btn"
+              onclick="quickAsk('Tell me about yourself')"
+            >
+              Tell me about yourself
+            </button>
+            <button
+              class="quick-btn"
+              onclick="quickAsk('What are your strengths and weaknesses?')"
+            >
+              Strengths &amp; weaknesses
+            </button>
+            <button
+              class="quick-btn"
+              onclick="quickAsk('Why do you want this job?')"
+            >
+              Why this role?
+            </button>
+            <button
+              class="quick-btn"
+              onclick="quickAsk('Where do you see yourself in 5 years?')"
+            >
+              5-year plan
+            </button>
+            <button
+              class="quick-btn"
+              onclick="
+                quickAsk(
+                  'Tell me about a challenge you faced and how you handled it',
+                )
+              "
+            >
+              Challenge story
+            </button>
+            <button
+              class="quick-btn"
+              onclick="quickAsk('Why should we hire you?')"
+            >
+              Why hire you?
+            </button>
+          </div>
+        </div>
+
+        <div class="content">
+          <div class="heard-bar">
+            <div class="heard-label">Hearing right now</div>
+            <div class="heard-text" id="heardText">
+              Not listening yet — click Start Listening
+            </div>
+          </div>
+
+          <div class="chat" id="chat">
+            <div class="msg a">
+              <div class="msg-lbl">Co-Pilot</div>
+              <div class="bubble">
+                Hi! I'm your private interview co-pilot. Here's how to get
+                started:<br /><br />
+                1. Paste your API key in the sidebar<br />
+                2. Upload your resume (or paste it)<br />
+                3. Click <strong>Start Listening</strong><br />
+                4. I'll auto-detect questions and answer them instantly<br /><br />
+                Only you can see this window. Keep this in a separate tab during
+                your interview.
+              </div>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <textarea
+              id="manualInput"
+              placeholder="Or type the question manually here..."
+              rows="1"
+              onkeydown="
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  sendManual();
+                }
+              "
+              oninput="
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 90) + 'px';
+              "
+            >
+            </textarea>
+            <button class="send-btn" onclick="sendManual()">Answer ↗</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
