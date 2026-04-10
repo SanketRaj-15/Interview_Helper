@@ -8,11 +8,9 @@ let pendingText = '';
 let waveInterval = null;
 let history = [];
 
-// ── On load: restore saved data ────────────────────────
 window.onload = () => {
   const savedKey = localStorage.getItem('copilot_apikey');
   if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
-
   const savedResume = localStorage.getItem('copilot_resume');
   if (savedResume) {
     resumeContent = savedResume;
@@ -23,17 +21,13 @@ window.onload = () => {
   }
 };
 
-// ── API Key ─────────────────────────────────────────────
 function saveApiKey() {
-  const key = document.getElementById('apiKeyInput').value.trim();
-  localStorage.setItem('copilot_apikey', key);
+  localStorage.setItem('copilot_apikey', document.getElementById('apiKeyInput').value.trim());
 }
-
 function getApiKey() {
   return document.getElementById('apiKeyInput').value.trim();
 }
 
-// ── Resume ──────────────────────────────────────────────
 function loadResume(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -55,14 +49,12 @@ function saveResumePaste() {
   localStorage.setItem('copilot_resume', resumeContent);
 }
 
-// ── Mode ────────────────────────────────────────────────
 function setMode(btn, mode) {
   document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   answerMode = mode;
 }
 
-// ── Chat helpers ────────────────────────────────────────
 function addMsg(role, text, thinking = false) {
   const chat = document.getElementById('chat');
   const div = document.createElement('div');
@@ -80,7 +72,6 @@ function addMsg(role, text, thinking = false) {
   return bub;
 }
 
-// ── Listening ───────────────────────────────────────────
 function toggleListening() {
   if (isListening) stopListening();
   else startListening();
@@ -89,19 +80,17 @@ function toggleListening() {
 function startListening() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    addMsg('a', 'Your browser does not support speech recognition. Please use Google Chrome. You can still type questions manually.');
+    addMsg('a', 'Please use Google Chrome for speech recognition. Or type questions manually below.');
     return;
   }
   if (!getApiKey()) {
-    addMsg('a', 'Please enter your Anthropic API key in the sidebar first.');
+    addMsg('a', 'Please enter your Groq API key in the sidebar first. Get one free at console.groq.com');
     return;
   }
-
   recognition = new SR();
   recognition.continuous = true;
   recognition.interimResults = true;
   recognition.lang = 'en-US';
-
   recognition.onstart = () => {
     isListening = true;
     const btn = document.getElementById('micBtn');
@@ -114,7 +103,6 @@ function startListening() {
     startWave();
     document.getElementById('heardText').textContent = 'Listening to meeting audio...';
   };
-
   recognition.onresult = (e) => {
     let interim = '', final = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -129,24 +117,17 @@ function startListening() {
       silenceTimer = setTimeout(() => {
         const q = pendingText.trim();
         pendingText = '';
-        if (q.split(' ').length >= 5 && isLikelyQuestion(q)) {
-          processQuestion(q);
-        }
+        if (q.split(' ').length >= 5 && isLikelyQuestion(q)) processQuestion(q);
       }, 2000);
     }
   };
-
   recognition.onerror = (e) => {
     if (e.error === 'not-allowed') {
-      addMsg('a', 'Microphone access was denied. Please allow microphone in Chrome settings (click the lock icon in address bar) and reload the page.');
+      addMsg('a', 'Microphone access denied. Click the lock icon in the Chrome address bar, allow microphone, then reload.');
       stopListening();
     }
   };
-
-  recognition.onend = () => {
-    if (isListening) recognition.start();
-  };
-
+  recognition.onend = () => { if (isListening) recognition.start(); };
   recognition.start();
 }
 
@@ -167,36 +148,23 @@ function stopListening() {
 function startWave() {
   const ids = ['b1','b2','b3','b4','b5'];
   waveInterval = setInterval(() => {
-    ids.forEach(id => {
-      document.getElementById(id).style.height = (4 + Math.random() * 18) + 'px';
-    });
+    ids.forEach(id => { document.getElementById(id).style.height = (4 + Math.random() * 18) + 'px'; });
   }, 120);
 }
-
 function stopWave() { clearInterval(waveInterval); }
 
-// ── Question detection ──────────────────────────────────
 function isLikelyQuestion(text) {
   const lower = text.toLowerCase();
-  const keywords = [
-    'tell me','describe','explain','what','why','how','where','when','who','which',
+  const keywords = ['tell me','describe','explain','what','why','how','where','when','who','which',
     'can you','have you','do you','are you','would you','could you','walk me through',
     'share','give me','talk about','experience','challenge','strength','weakness',
     'yourself','background','previous','project','team','handle','approach',
-    'why should','hire you','salary','available','notice period','goal','future'
-  ];
+    'why should','hire you','salary','available','notice period','goal','future'];
   return keywords.some(k => lower.includes(k));
 }
 
-function processQuestion(text) {
-  addMsg('q', text);
-  getAnswer(text);
-}
-
-function quickAsk(q) {
-  addMsg('q', q);
-  getAnswer(q);
-}
+function processQuestion(text) { addMsg('q', text); getAnswer(text); }
+function quickAsk(q) { addMsg('q', q); getAnswer(q); }
 
 function sendManual() {
   const el = document.getElementById('manualInput');
@@ -208,79 +176,74 @@ function sendManual() {
   getAnswer(q);
 }
 
-// ── AI Answer ───────────────────────────────────────────
 async function getAnswer(question) {
   const apiKey = getApiKey();
   if (!apiKey) {
-    addMsg('a', 'Please add your Anthropic API key in the sidebar. Get one free at console.anthropic.com');
+    addMsg('a', 'Please add your Groq API key in the sidebar. Get one free at console.groq.com — no credit card needed.');
     return;
   }
-
   const thinkingBubble = addMsg('a', 'Thinking...', true);
   document.getElementById('statusPill').textContent = 'Answering...';
 
   const styles = {
-    natural: 'Answer naturally and simply like a confident, real candidate speaking. Use easy words. Be warm and genuine. 3-5 sentences.',
-    star:    'Answer using STAR format: Situation, Task, Action, Result. Keep it conversational, not robotic. Label each part briefly.',
-    technical: 'Give a technically detailed, accurate answer. Show real depth. Use specific examples and terminology where relevant.',
-    short:   'Answer in maximum 2 sentences. Super confident and direct.'
+    natural:   'Answer naturally and simply like a confident real candidate speaking. Use easy everyday words. Be warm and genuine. 3-5 sentences.',
+    star:      'Answer using STAR format: Situation, Task, Action, Result. Keep it conversational. Label each part briefly.',
+    technical: 'Give a technically detailed accurate answer. Show real depth. Use specific examples and correct terminology.',
+    short:     'Answer in maximum 2 sentences. Super confident and direct.'
   };
 
   const systemPrompt = `You are a private AI assistant helping someone in a LIVE job interview RIGHT NOW.
 
 CANDIDATE RESUME / BACKGROUND:
-${resumeContent || 'No resume provided — give strong, general best-practice answers.'}
+${resumeContent || 'No resume provided — give strong general best-practice answers.'}
 
 ANSWER STYLE: ${styles[answerMode]}
 
-STRICT RULES:
-- Write in first person, as if YOU are the candidate speaking out loud
-- Use simple, natural, human words — no corporate buzzwords or AI-sounding phrases
-- No bullet points — write in flowing sentences only
-- Do NOT start with "Great question", "Certainly", "Of course", or any filler phrase
-- Just give the answer directly and confidently
-- Sound like a real person, not a chatbot
-- If resume is provided, reference actual experience from it when relevant
-- Keep answers concise enough to speak aloud naturally`;
+RULES:
+- Write in first person as if YOU are the candidate speaking out loud
+- Use simple natural human words — no corporate buzzwords
+- No bullet points — flowing sentences only
+- Do NOT start with filler like "Great question" or "Certainly"
+- Give the answer directly and confidently
+- Sound like a real person not a chatbot
+- Reference actual experience from the resume when relevant`;
 
-  history.push({ role: 'user', content: 'Interview question: ' + question });
-  if (history.length > 20) history = history.slice(-20);
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    ...history.slice(-10),
+    { role: 'user', content: 'Interview question: ' + question }
+  ];
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
+        'Authorization': 'Bearer ' + apiKey
       },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
+        model: 'llama-3.3-70b-versatile',
         max_tokens: 600,
-        system: systemPrompt,
-        messages: history
+        temperature: 0.7,
+        messages
       })
     });
-
     const data = await res.json();
-
     if (data.error) {
       thinkingBubble.classList.remove('thinking');
       thinkingBubble.textContent = 'API error: ' + data.error.message;
-      history.pop();
     } else {
-      const answer = data.content?.[0]?.text || 'Could not generate answer.';
+      const answer = data.choices?.[0]?.message?.content || 'Could not generate answer.';
+      history.push({ role: 'user', content: question });
       history.push({ role: 'assistant', content: answer });
+      if (history.length > 20) history = history.slice(-20);
       thinkingBubble.classList.remove('thinking');
       thinkingBubble.textContent = answer;
     }
   } catch (err) {
     thinkingBubble.classList.remove('thinking');
-    thinkingBubble.textContent = 'Network error. Check your internet connection and try again.';
-    history.pop();
+    thinkingBubble.textContent = 'Network error. Check your internet and try again.';
   }
-
   document.getElementById('statusPill').textContent = isListening ? 'Listening...' : 'Ready';
   document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
 }
